@@ -1,0 +1,19 @@
+model,condition,predicted_make,count,wrong_n,share_pct
+ResNet-50,clean,AM General,2,405,0.49382716049382713
+ResNet-50,clean,Lamborghini,8,405,1.9753086419753085
+ResNet-50,clean,Bentley,7,405,1.728395061728395
+ResNet-50,mild,AM General,441,4226,10.435399905347847
+ResNet-50,mild,Lamborghini,596,4226,14.103170847136772
+ResNet-50,mild,Bentley,231,4226,5.4661618551822055
+ResNet-50,strong,AM General,3490,7639,45.68660819478989
+ResNet-50,strong,Lamborghini,1211,7639,15.85286032203168
+ResNet-50,strong,Bentley,1077,7639,14.098704018850635
+EfficientNet-B3,clean,Aston Martin,24,775,3.096774193548387
+EfficientNet-B3,clean,Bugatti,15,775,1.935483870967742
+EfficientNet-B3,clean,Chevrolet,65,775,8.387096774193548
+EfficientNet-B3,mild,Aston Martin,338,5806,5.821563899414399
+EfficientNet-B3,mild,Bugatti,1120,5806,19.290389252497416
+EfficientNet-B3,mild,Chevrolet,896,5806,15.432311401997934
+EfficientNet-B3,strong,Aston Martin,5934,7856,75.5346232179226
+EfficientNet-B3,strong,Bugatti,1621,7856,20.633910386965375
+EfficientNet-B3,strong,Chevrolet,180,7856,2.291242362525458

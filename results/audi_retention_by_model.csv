@@ -1,0 +1,15 @@
+year_group,model_year,true_full_label,all_images_n,make_clean_correct,make_still_correct,full_label_clean_correct,full_label_still_correct
+2009 and earlier,1994,Audi 100 Sedan 1994,40,39,12,26,0
+2009 and earlier,1994,Audi 100 Wagon 1994,42,38,10,30,8
+2009 and earlier,1994,Audi V8 Sedan 1994,43,43,13,31,0
+2009 and earlier,2007,Audi S4 Sedan 2007,45,44,3,34,0
+2009 and earlier,2008,Audi RS 4 Convertible 2008,36,35,2,30,0
+2010 and later,2011,Audi S6 Sedan 2011,46,46,2,44,0
+2010 and later,2011,Audi TT Hatchback 2011,39,37,0,24,0
+2010 and later,2012,Audi A5 Coupe 2012,41,41,3,28,0
+2010 and later,2012,Audi R8 Coupe 2012,43,40,2,38,0
+2010 and later,2012,Audi S4 Sedan 2012,39,35,1,29,0
+2010 and later,2012,Audi S5 Convertible 2012,41,38,0,35,0
+2010 and later,2012,Audi S5 Coupe 2012,42,42,4,38,0
+2010 and later,2012,Audi TT RS Coupe 2012,39,38,1,30,1
+2010 and later,2012,Audi TTS Coupe 2012,42,41,1,26,0

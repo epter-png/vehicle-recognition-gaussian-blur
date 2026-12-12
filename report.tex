@@ -1,0 +1,225 @@
+\documentclass[letterpaper,10pt,conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,graphicx,booktabs,cite,url,float}
+\graphicspath{{results/}}
+\makeatletter
+\newcommand{\reportwidecaption}[2]{%
+  \def\@captype{figure}%
+  \caption{#1}\label{#2}%
+}
+\makeatother
+
+\title{Vehicle Recognition Under Gaussian Blur}
+\author{\IEEEauthorblockN{Jiahao Li}
+\IEEEauthorblockA{\textit{DATASCI 507}\\
+\textit{University of Michigan}\\
+Ann Arbor, Michigan 48105\\
+epter@umich.edu}}
+
+\begin{document}
+\maketitle
+\raggedbottom
+
+\begin{abstract}
+We tested whether Gaussian blur reduces exact vehicle recognition more than make recognition. ResNet-50 and EfficientNet-B3 classified the same 8,017 Stanford Cars images at six Gaussian standard deviations from 0 to 5 px. Paired 95\% intervals for the full-label minus make accuracy drop included zero at 0.5 px and were positive at 1, 1.5, and 2 px. At 2 px, excess full-label drops were 4.62 percentage points for ResNet-50 and 1.61 for EfficientNet-B3, small relative to their respective make drops of 47.66 and 62.75 points. The contrasts reversed at 5 px as both accuracies neared zero. ResNet-50 predicted AM General on 44.04\% of images at 5 px. EfficientNet-B3 predicted Aston Martin on 75.56\% of all images at 5 px, including 124 of its 161 correct makes.
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+Gaussian blur, fine-grained recognition, Stanford Cars, image classification
+\end{IEEEkeywords}
+
+\section{Introduction}
+Poor focus can obscure details in used-car listings that help buyers distinguish a vehicle's make, model, and year. We ask whether blur harms recognition of the exact vehicle label more than recognition of the make. We hypothesize that the drop from clean accuracy is larger for the exact label.
+
+We test this hypothesis by applying six strengths of Gaussian blur to the same 8,017 Stanford Cars images~\cite{krause,carsdata} and scoring two public checkpoints. We also measure exact-label accuracy among make-correct predictions and score each prediction after removing the year to see how much strict year matching contributes to the gap.
+
+\section{Related Work}
+Krause et al.~\cite{krause} studied fine-grained vehicle recognition using 3D object representations. Bertinetto et al.~\cite{bertinetto} used class hierarchies to distinguish errors of different severity. The make and exact vehicle label provide two levels for making that distinction on Stanford Cars.
+
+Dodge and Karam~\cite{dodge} compared the effects of image degradation across classifiers. Vasiljevic et al.~\cite{vasiljevic} examined multiple blur strengths and types, including training with blurred images. Hendrycks and Dietterich~\cite{hendrycks} standardized corruption benchmarks, and Shen et al.~\cite{shen} examined sensitivity across a wider range of severities. The blur studies above report overall recognition accuracy. Here, we compare make and full-label accuracy on identical blurred images using checkpoints based on ResNet~\cite{he} and EfficientNet~\cite{tan}.
+
+\section{Method}
+Given a test image and a blur setting $\sigma$, each checkpoint outputs one of 196 full labels, which is mapped to one of 49 makes.
+
+\subsection{Dataset and Checkpoints}
+The Stanford Cars test split on Hugging Face contains 8,041 images across 196 categories~\cite{carsdata}. A 24-image pilot tested preprocessing and class order. The remaining 8,017 images were used for the paired evaluation. Both public checkpoints were fine-tuned on Stanford Cars~\cite{zededa,twincar}. TwinCar reports using the Stanford Cars training split and augmentation v2~\cite{twincar}. Its released training code includes random Gaussian blur and occlusion in v2~\cite{twincaraug}. ZEDEDA does not identify the images in its training split, so we could not verify that it excluded all images in the Hugging Face test split.
+
+Both checkpoints' output label sets matched the 196 test labels. The make mapping agreed with TwinCar's label metadata for all 196 categories, yielding 49 makes. Each checkpoint returned one top-1 label. For intermediate scoring, the terminal model year was removed from the predicted and reference labels, retaining the model and body style.
+
+\subsection{Paired Blur Conditions}
+RGB images were resized directly to $224\times224$ pixels. Pillow's Gaussian blur radius specifies the Gaussian standard deviation $\sigma$~\cite{pillow}. We evaluated $\sigma\in\{0,0.5,1,1.5,2,5\}$ px on the 224-pixel grid. We tested 0, 2, and 5 px first and added the other settings afterwards. Both checkpoints used the same processed $224\times224$ images with ImageNet normalization. EfficientNet-B3 additionally upsampled them to $300\times300$.
+
+The square resize distorts nonsquare images. If it differs from training preprocessing, it may affect even clean accuracy. The analysis used Python 3.13. Inference used ONNX Runtime 1.31.1 and PyTorch 2.11.0 with \texttt{timm} 1.0.32. Image processing used Pillow 13.0.0.
+
+\subsection{Accuracy and Uncertainty}
+Let $A_{\sigma,\ell}$ denote top-1 accuracy as a proportion at blur setting $\sigma$ and label level $\ell$. The clean-to-blur drop is $D_{\sigma,\ell}=100(A_{0,\ell}-A_{\sigma,\ell})$ percentage points. Because a correct full label implies a correct make, $D_{\sigma,\mathrm{full}}-D_{\sigma,\mathrm{make}}$ equals the change from clean in the share of images whose make is correct and full label is wrong, in percentage points. The conditional accuracy $A_{\sigma,\mathrm{full}}/A_{\sigma,\mathrm{make}}$ gives the exact-label success rate among make-correct predictions.
+
+Intervals use 5,000 image-level bootstrap samples with seed 507, preserving all paired conditions and checkpoint predictions. The intervals are pointwise and treat images as independent sampling units. The ten drop-contrast intervals are unadjusted for multiple comparisons. Majority-class baselines use the most frequent make and full label in the scored split.
+
+\section{Results}
+\subsection{Accuracy Across Blur Settings}
+Table~\ref{tab:models} reports accuracy. Table~\ref{tab:drops} gives the drops from clean and their paired contrasts. The 95\% contrast intervals included zero at $\sigma=0.5$ px and were positive at $\sigma=1$, $1.5$, and $2$ px for both checkpoints. At $\sigma=5$ px, the contrasts reversed to $-2.98$ and $-6.34$ points (Fig.~\ref{fig:drop-contrast}). Both checkpoints scored below the 11.11\% majority-make baseline at this setting, and EfficientNet-B3 also fell below the 0.85\% majority full-label baseline.
+
+\begin{table}[H]
+\centering
+\caption{Top-1 accuracy (\%) on the same 8,017 test images}
+\label{tab:models}
+\footnotesize
+\setlength{\tabcolsep}{3.7pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{ResNet-50}} & \multicolumn{2}{c}{\textbf{EfficientNet-B3}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{$\sigma$ (px)} & \textbf{Make} & \textbf{Full label} & \textbf{Make} & \textbf{Full label} \\
+\midrule
+Majority & 11.11 & 0.85 & 11.11 & 0.85 \\
+0 & 94.95 & 89.41 & 90.33 & 82.52 \\
+0.5 & 94.52 & 88.89 & 89.65 & 81.65 \\
+1 & 89.92 & 82.77 & 83.63 & 74.53 \\
+1.5 & 71.97 & 61.91 & 58.13 & 46.19 \\
+2 & 47.29 & 37.13 & 27.58 & 18.16 \\
+5 & 4.71 & 2.16 & 2.01 & 0.54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Accuracy drops and contrasts in percentage points [95\% paired CI]. Contrasts use unrounded drops.}
+\label{tab:drops}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{$\sigma$ (px)} & \textbf{Make} & \textbf{Full label} & \textbf{Full $-$ make} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{ResNet-50}} \\
+0.5 & 0.42 [0.16, 0.69] & 0.52 [0.21, 0.84] & 0.10 [\textminus{}0.12, 0.32] \\
+1 & 5.03 [4.47, 5.61] & 6.64 [5.99, 7.31] & 1.61 [1.12, 2.07] \\
+1.5 & 22.98 [22.00, 23.90] & 27.50 [26.47, 28.53] & 4.53 [3.84, 5.20] \\
+2 & 47.66 [46.51, 48.73] & 52.28 [51.13, 53.39] & 4.62 [3.85, 5.39] \\
+5 & 90.23 [89.56, 90.89] & 87.25 [86.49, 87.98] & \textminus{}2.98 [\textminus{}3.58, \textminus{}2.37] \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{EfficientNet-B3}} \\
+0.5 & 0.69 [0.41, 0.97] & 0.87 [0.54, 1.22] & 0.19 [\textminus{}0.05, 0.42] \\
+1 & 6.70 [6.04, 7.36] & 8.00 [7.23, 8.73] & 1.30 [0.79, 1.81] \\
+1.5 & 32.21 [31.12, 33.32] & 36.34 [35.24, 37.50] & 4.13 [3.37, 4.89] \\
+2 & 62.75 [61.64, 63.88] & 64.36 [63.29, 65.45] & 1.61 [0.84, 2.39] \\
+5 & 88.32 [87.60, 89.04] & 81.99 [81.15, 82.84] & \textminus{}6.34 [\textminus{}6.96, \textminus{}5.70] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On clean images, full-label accuracy among make-correct predictions was 94.17\% for ResNet-50 and 91.36\% for EfficientNet-B3 (Fig.~\ref{fig:overall}). The point estimates declined monotonically to 45.77\% (173/378) and 26.71\% (43/161) at $\sigma=5$ px.
+
+At $\sigma=2$, ignoring the terminal year recovered 0.60 percentage points of accuracy for ResNet-50 and 0.22 for EfficientNet-B3. The make-to-year-omitted gaps were still 9.55 and 9.19 points, respectively. Strict year matching accounts for a small part of the make-to-full-label gap at this setting.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{report_paired_contrast.pdf}
+\caption{Full-label drop minus make drop across the six tested blur settings. Bars are 95\% paired bootstrap intervals. The dashed line marks equal drops. No settings were evaluated between $\sigma=2$ and $5$ px.}
+\label{fig:drop-contrast}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{report_conditional_accuracy.pdf}
+\caption{Full-label accuracy among make-correct predictions. Bars are 95\% image-level bootstrap intervals. No settings were evaluated between $\sigma=2$ and $5$ px.}
+\label{fig:overall}
+\end{figure}
+
+\subsection{Error Transitions Across Blur Levels}
+Fig.~\ref{fig:example} illustrates a specific error sequence. We selected the first image by ID on which ResNet-50 was correct on clean input, missed only the year at $\sigma=2$ px, and missed the make at $\sigma=5$ px.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{report_paired_example.pdf}
+\caption{Illustrative 2012 Honda Odyssey example selected for its year-only error in ResNet-50. Both checkpoints were correct on clean input. At 2 px, ResNet-50 predicted a 2007 Honda Odyssey and EfficientNet-B3 predicted a 2012 Hyundai Sonata. At 5 px, they predicted an AM General Hummer and an Aston Martin V8 Vantage, respectively.}
+\label{fig:example}
+\end{figure}
+
+Table~\ref{tab:errors} restricts the comparison to the 6,289 images for which both checkpoints predicted the correct full label while clean. The bootstrap resampled pairs from this fixed subset. At 2 pixels, 8.55\% of the subset retained only the make for ResNet-50 and 8.05\% for EfficientNet-B3. The make error rate was 21.21 percentage points higher for EfficientNet-B3 (95\% paired CI, 19.86 to 22.63). At 5 pixels, the make error rates in this subset were 95.47\% and 98.25\%, respectively.
+
+\begin{table}[H]
+\centering
+\caption{Outcomes (\%) on 6,289 photos with the clean full label correct for both models}
+\label{tab:errors}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Blur} & \textbf{Model} & \textbf{Full correct} & \shortstack{\textbf{Make correct,}\\\textbf{full wrong}} & \textbf{Make wrong} \\
+\midrule
+2 px & ResNet-50 & 41.58 & 8.55 & 49.86 \\
+ & EfficientNet-B3 & 20.88 & 8.05 & 71.08 \\
+\addlinespace
+5 px & ResNet-50 & 2.32 & 2.21 & 95.47 \\
+ & EfficientNet-B3 & 0.49 & 1.26 & 98.25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Concentration of Make Errors}
+At $\sigma=5$ px, AM General accounted for 44.04\% (3,531/8,017) of all ResNet-50 predictions and Aston Martin for 75.56\% (6,058/8,017) of EfficientNet-B3 predictions. Among wrong makes, these labels rose from 0.49\% to 45.69\% and from 3.10\% to 75.53\%, respectively. Wrong-make counts rose from 405 to 7,639 for ResNet-50 and from 775 to 7,856 for EfficientNet-B3. Across the ten true makes shown in Fig.~\ref{fig:confusion}, AM General was ResNet-50's leading wrong prediction in every row, accounting for 31.8\% to 58.3\% of the errors within a make.
+
+AM General accounted for 41 of 378 correct ResNet-50 makes, and Aston Martin accounted for 124 of 161 correct EfficientNet-B3 makes. After excluding images predicted as the respective make, full-label accuracy among correct makes was 39.17\% (132/337) and 35.14\% (13/37). The latter is descriptive and based on 37 images.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{report_make_confusion.pdf}
+\caption{ResNet-50 make errors at $\sigma=5$. The ten true makes shown account for 4,396 errors. Row labels give error counts, and the scale gives percentages within each row. The ten true makes were chosen by sample size. Columns show the union of the three most frequent wrong labels per row. Other combines the remaining labels. Rounded rows may sum to 99 or 101. Asterisks mark zero make accuracy.}
+\label{fig:confusion}
+\end{figure}
+
+\section{Discussion}
+\subsection{Interpretation of Accuracy Drops}
+The drop contrast rose and then reversed across the tested settings. Accuracy changed little at $\sigma=0.5$ px. At intermediate settings, make accuracy declined less than full-label accuracy, consistent with coarse cues surviving smoothing better than fine distinctions. At $\sigma=5$ px, few correct makes remained, limiting the number of within-make errors and producing a floor effect. The saved top-1 labels give no direct measure of visual cues or confidence.
+
+At $\sigma=2$ px, EfficientNet-B3 lost 15.09 more points of make accuracy (95\% CI, 13.77 to 16.48) and 12.09 more points of full-label accuracy (95\% CI, 10.76 to 13.45) than ResNet-50. At $\sigma=5$ px, EfficientNet-B3 lost fewer points, having started lower and ended near zero. At $\sigma=2$ px, only about 8\% of the 6,289 images both checkpoints got fully correct when clean kept the make but missed the full label. Make errors were much more common (49.86\% and 71.08\%, Table~\ref{tab:errors}).
+
+\subsection{Limitations}
+Architecture, training data, augmentation, input size, aspect-ratio changes, resampling, and inference runtime are intertwined in this checkpoint comparison. The $300/224$ resize expands the spatial scale of the blur by about 1.34 in EfficientNet-B3 input pixels. TwinCar's training code applies Gaussian blur with $\sigma=0.1$--$1.5$ px with probability 0.2~\cite{twincaraug}. Our 2-px blur spans approximately 2.68 input pixels for EfficientNet-B3, beyond TwinCar's documented training maximum of 1.5 px. ZEDEDA's training augmentations are undocumented, so these two checkpoints do not isolate the effect of blur augmentation. The make-correct subset also changes with blur, so conditional accuracy describes the predictions available at each setting. The synthetic Gaussian blur experiment leaves real listing photos and motion blur for separate evaluation.
+
+\subsection{Exploratory Results by Make}
+At $\sigma=2$ px, the overall ResNet-50 contrast of 4.62 points masked variation across the ten makes in Fig.~\ref{fig:brand-accuracy}. Their unrounded contrasts ranged from $-1.96$ points for Mercedes-Benz to $+16.63$ for BMW, with zero for Chrysler.
+
+Audi had the highest ResNet-50 make accuracy at $\sigma=5$ px among those ten makes. The post hoc 2009 split gave correct-make retention rates of 40/199 (20.1\%) and 14/358 (3.9\%) for the five earlier and nine later classes. Three 1994 classes accounted for 35 of the 40 retained makes and one for all eight retained full labels in the earlier group, so class composition limits interpretation by year.
+
+\twocolumn[{
+\begin{minipage}{\textwidth}
+\centering
+\includegraphics[width=.95\linewidth,trim=0 28 0 8,clip]{top10_brand_accuracy_summary.pdf}
+\reportwidecaption{ResNet-50 top-1 accuracy and change from clean for the ten most frequent makes. The first number in each cell is the accuracy. The second, where shown, is the change from clean in percentage points.}{fig:brand-accuracy}
+\end{minipage}
+\vspace{.6\baselineskip}
+}]
+
+\section{Conclusion}
+Both checkpoints supported the hypothesis at $\sigma=1$, $1.5$, and $2$ px. At $\sigma=2$ px, the excess full-label drops of 4.62 and 1.61 points were small beside make drops of 47.66 and 62.75 points, respectively. In the shared clean-correct subset, blur at $\sigma=2$ px more often prevented recognition of the make than caused only a within-make error. Ignoring model year recovered under one point for both checkpoints. The contrast was uncertain at $\sigma=0.5$ px and reversed near the accuracy floor at $\sigma=5$ px. EfficientNet-B3's 5-px conditional accuracy was 26.71\%, rising to 35.14\% after excluding Aston Martin predictions (13/37). These results cover synthetic Gaussian blur on two checkpoints. Accuracy on real listing photos remains untested.
+
+\appendices
+\section{Accuracy by Vehicle Make}
+\label{app:brands}
+Fig.~\ref{fig:brand-accuracy} summarizes the ten most frequent makes.
+
+\section*{Data and Model Availability}
+The test data and model checkpoints are publicly available~\cite{carsdata,zededa,twincar}. The code, reproduction instructions, and summary outputs are available at \url{https://github.com/epter-png/vehicle-recognition-gaussian-blur}.
+
+\begin{thebibliography}{00}
+\bibitem{krause} J. Krause, M. Stark, J. Deng, and L. Fei-Fei, \textquotedblleft 3D object representations for fine-grained categorization,\textquotedblright{} in \emph{Proc. IEEE Int. Conf. Comput. Vis. Workshops}, 2013, pp. 554--561.
+\bibitem{carsdata} Tanganke, \textquotedblleft Stanford Cars,\textquotedblright{} Hugging Face Datasets. [Online]. Available: \url{https://huggingface.co/datasets/tanganke/stanford_cars}. Accessed: Dec. 11, 2026.
+\bibitem{bertinetto} L. Bertinetto, R. Mueller, K. Tertikas, S. Samangooei, and N. A. Lord, \textquotedblleft Making better mistakes: Leveraging class hierarchies with deep networks,\textquotedblright{} in \emph{Proc. IEEE/CVF CVPR}, 2020, pp. 12503--12512.
+\bibitem{dodge} S. Dodge and L. Karam, \textquotedblleft Understanding how image quality affects deep neural networks,\textquotedblright{} in \emph{Proc. QoMEX}, 2016, pp. 1--6, doi: 10.1109/QoMEX.2016.7498955.
+\bibitem{vasiljevic} I. Vasiljevic, A. Chakrabarti, and G. Shakhnarovich, \textquotedblleft Examining the impact of blur on recognition by convolutional networks,\textquotedblright{} arXiv:1611.05760, 2016.
+\bibitem{hendrycks} D. Hendrycks and T. Dietterich, \textquotedblleft Benchmarking neural network robustness to common corruptions and perturbations,\textquotedblright{} in \emph{Proc. Int. Conf. Learn. Representations}, 2019.
+\bibitem{shen} H. Shen, B. Hu, K. Czarnecki, L. Marsso, and M. Chechik, \textquotedblleft Assessing visually-continuous corruption robustness of neural networks relative to human performance,\textquotedblright{} in \emph{Proc. IEEE/CVF Winter Conf. Appl. Comput. Vis.}, 2025, pp. 6300--6310.
+\bibitem{he} K. He, X. Zhang, S. Ren, and J. Sun, \textquotedblleft Deep residual learning for image recognition,\textquotedblright{} in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit.}, 2016, pp. 770--778.
+\bibitem{tan} M. Tan and Q. V. Le, \textquotedblleft EfficientNet: Rethinking model scaling for convolutional neural networks,\textquotedblright{} in \emph{Proc. Int. Conf. Mach. Learn.}, 2019, pp. 6105--6114.
+\bibitem{zededa} ZEDEDA, \textquotedblleft ResNet50 -- Stanford Cars classification,\textquotedblright{} Hugging Face. [Online]. Available: \url{https://huggingface.co/zededa/resnet50-cars}. Accessed: Dec. 11, 2026.
+\bibitem{twincar} TwinCar Group 2, \textquotedblleft TwinCar classifier,\textquotedblright{} Hugging Face. [Online]. Available: \url{https://huggingface.co/twincar-group2/twincar-classifier}. Accessed: Dec. 11, 2026.
+\bibitem{twincaraug} TwinCar Group 2, \textquotedblleft Training and evaluation augmentations,\textquotedblright{} GitHub. [Online]. Available: \url{https://github.com/Hristijan-kiko/twincar/blob/main/src/twincar/preprocess/augmentations.py}. Accessed: Dec. 11, 2026.
+\bibitem{pillow} Pillow Contributors, \textquotedblleft ImageFilter module,\textquotedblright{} Pillow documentation. [Online]. Available: \url{https://pillow.readthedocs.io/en/stable/reference/ImageFilter.html}. Accessed: Dec. 11, 2026.
+\end{thebibliography}
+\clearpage
+\end{document}

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+work/
+*.aux
+*.log
+*.out
+results/*predictions.csv
+results/*blur_extension.csv
